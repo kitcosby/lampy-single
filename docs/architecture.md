@@ -1,4 +1,4 @@
-Living document — update these diagrams when adding features.
+Living document — last reviewed 2026-12-08; update these diagrams when adding features.
 
 # lampy-single — Architecture
 
@@ -43,14 +43,17 @@ flowchart LR
     E4["Docker Hub"]
     E5["GHCR"]
     E6["Image users"]
+    E7["Forum user (runtime, in built image)"]
     P1("1.0 Fetch build dependencies")
     P2("2.0 Build image")
     P3("3.0 Validate image")
     P4("4.0 Publish to Docker Hub")
     P5("5.0 Copy to GHCR")
+    P6("6.0 Search forum posts (runtime, in built image)")
     D1[("D1 Build context dependencies")]
     D2[("D2 Repo source files")]
     D3[("D3 Built image")]
+    D4[("D4 Forum posts database (runtime, in built image)")]
 
     E2 -->|"build-deps-v1 .partNN assets"| P1
     P1 -->|"concatenated wheelhouse.tar and ollama-donor.tar"| D1
@@ -68,6 +71,11 @@ flowchart LR
     P5 -->|"pushes ghcr.io/cosbykit-afk/lampy-single:latest"| E5
     E4 -->|"image pulls"| E6
     E5 -->|"image pulls"| E6
+    E7 -->|"search query q"| P6
+    P6 -->|"pgAI vectorizer probe (once)"| D4
+    P6 -->|"keyword query: body/title ILIKE"| D4
+    D4 -->|"matching posts"| P6
+    P6 -->|"results plus search-mode indicator (keyword; semantic/vector query stubbed)"| E7
 ```
 
 ## 3. Entity–relationship diagram
@@ -104,3 +112,4 @@ Natural key of IMAGE is (registry, repository, tag). Observed rows: (`docker.io`
 - INFERRED: the build step is manual (Kit runs `build.sh` by hand) — no CI build workflow exists in the repo, only the GHCR copy workflow.
 - INFERRED: the P1 concatenation/extraction into `wheelhouse/` and `ollama-donor/` dirs — the lampy-deps release procedure says "concatenate in order"; the tar→dir expansion matches Dockerfile expectations by name but is not spelled out in either repo.
 - INFERRED: image consumers beyond Kit — public-registry pulls and the UNLICENSE imply other users may pull the image, but no consumer list was observed.
+- OBSERVED: forum search is established functionality in `forum-app/app.py` (route `/search`) and `forum-app/templates/search.html`: `_probe_vector_search()` probes once for a pgAI vectorizer over `public.posts` (`SELECT to_regclass('ai.vectorizer')`, then a count on `ai.vectorizer`; also called lazily by the `/search` route so it works under gunicorn); live search is keyword search via `keyword_search()` (`p.body ILIKE %s OR t.title ILIKE %s`, newest first, limit 20); `search.html` shows an on-page search-mode indicator (`Mode: {{ mode }}`, with a "pgAI vectorizer not detected; using keyword match" note in keyword mode). The vector/semantic query itself is STUBBED: `vector_search()` always returns `None` (`# TODO(pin): real vectorizer query once the ai catalog shape is verified`), so semantic search is planned, not working functionality.
