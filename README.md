@@ -42,20 +42,51 @@ docker build -t lampy-single .
 
 ## Run
 
-With the ship defaults (password is `password` for code-server and PostgreSQL):
-
-```bash
-docker run -d --name lampy -p 8080:8080 -p 8000:8000 lampy-single
-```
-
-With your own passwords:
+The image ships with **no default passwords**:
 
 ```bash
 docker run -d --name lampy \
+  -v lampy-pgdata:/home/postgres/pgdata \
+  -p 8080:8080 -p 8000:8000 lampy-single
+```
+
+On first boot, a PostgreSQL password is generated, stored inside the
+pgdata volume, and printed once in a marked block in the container
+log — copy it from there:
+
+```bash
+docker logs lampy
+```
+
+Restarts reuse the stored password and never print it again.
+**code-server (the IDE on port 8080) is disabled** unless you supply
+its password yourself — an unset `PASSWORD` keeps the IDE off, by
+design.
+
+With your own passwords (these always win over the generated one):
+
+```bash
+docker run -d --name lampy \
+  -v lampy-pgdata:/home/postgres/pgdata \
   -e PASSWORD='your-code-server-password' \
   -e POSTGRES_PASSWORD='your-db-password' \
   -p 8080:8080 -p 8000:8000 lampy-single
 ```
+
+### Upgrading from an earlier image
+
+Earlier images shipped `password` as the built-in default for both
+services. That default is gone:
+
+- **code-server will be OFF after upgrading** until you re-run with
+  `-e PASSWORD=...`. This is deliberate — the IDE is never exposed
+  on a known or absent credential.
+- **Your existing PostgreSQL password is unchanged.** The generated
+  password applies only to fresh data directories. On an existing
+  data directory, supply your current password with
+  `-e POSTGRES_PASSWORD=...` (if you never changed it, it is the old
+  default); the container log prints a reminder when neither a
+  supplied nor a stored password is found.
 
 The forum app is served at `http://localhost:8000/` directly and via Apache at `http://localhost/app/`.
 

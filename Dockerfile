@@ -20,9 +20,10 @@
 #     -p 80:80 -p 443:443 -p 5432:5432 -p 11434:11434 -p 8080:8080 ^
 #     -p 2525:2525 -p 2465:2465 -p 2587:2587 -p 1143:1143 -p 1993:1993 -p 1110:1110 ^
 #     -e POSTGRES_PASSWORD=... [-e PASSWORD=...] ^
-#   PASSWORD is optional: when unset, code-server stays DISABLED (port 8080
-#   stays closed; see codeserver-start.sh). POSTGRES_PASSWORD is required by postgres
-#   and the pgai worker.
+#   Both passwords are optional at run time: POSTGRES_PASSWORD is
+#   generated on first boot when not supplied (see lampy-entrypoint.sh);
+#   PASSWORD unset keeps code-server DISABLED (port 8080 stays closed;
+#   see codeserver-start.sh).
 #     -v C:\Lampy\data\pgdata:/home/postgres/pgdata ^
 #     -v C:\Lampy\data\ollama:/root/.ollama ^
 #     lampy:latest
@@ -53,11 +54,14 @@ FROM timescale/timescaledb-ha:pg16@sha256:4f288c0a521362cad799f265bc0ebd60c3f8f9
 FROM base
 USER root
 
-# Ship image defaults (2026-09-26, Kit): generic 'password' so the image boots
-# fully without -e flags. Override at run time with -e PASSWORD=... and/or
-# -e POSTGRES_PASSWORD=... to set real credentials.
-ENV PASSWORD=password
-ENV POSTGRES_PASSWORD=password
+# No shipped password defaults (changed 2026-12-27; was the 2026-09-26
+# generic 'password' ENV defaults). lampy-entrypoint.sh resolves
+# POSTGRES_PASSWORD once before supervisord starts: run-time -e wins;
+# otherwise a first-boot generated password is stored in the pgdata
+# volume and printed once to the container log. PASSWORD (code-server)
+# is never defaulted or generated — unset keeps the IDE disabled
+# (see codeserver-start.sh). Design: GPT v2 2026-12-27, verified by
+# Muse; the IDE-off-on-upgrade consequence was Kit's explicit ruling.
 ENTRYPOINT []
 
 # Ollama binary donor files, vendored (2026-09-26): extracted byte-identical
@@ -131,10 +135,15 @@ RUN a2dissite 000-default && a2ensite lampy && a2enmod proxy proxy_http
 COPY lampy-single/supervisord.conf /etc/supervisor/conf.d/lampy.conf
 COPY lampy-single/pgai-worker.sh /usr/local/bin/pgai-worker.sh
 COPY lampy-single/codeserver-start.sh /usr/local/bin/codeserver-start.sh
-RUN chmod +x /usr/local/bin/pgai-worker.sh /usr/local/bin/codeserver-start.sh \
+COPY lampy-single/lampy-entrypoint.sh /usr/local/bin/lampy-entrypoint.sh
+RUN chmod +x /usr/local/bin/pgai-worker.sh /usr/local/bin/codeserver-start.sh /usr/local/bin/lampy-entrypoint.sh \
     && mkdir -p /var/log/supervisor /var/run/supervisor \
     && mkdir -p /var/run/apache2 /var/lock/apache2 \
     && rm -rf /tmp/hsperfdata_root
 
+# The pgdata tree (database + the generated-password store) persists
+# in a volume when the operator does not bind-mount it.
+VOLUME ["/home/postgres/pgdata"]
+
 EXPOSE 80 443 5432 11434 8080 2525 2465 2587 1143 1993 1110
-CMD ["supervisord", "-n", "-c", "/etc/supervisor/conf.d/lampy.conf"]
+CMD ["/usr/local/bin/lampy-entrypoint.sh"]
