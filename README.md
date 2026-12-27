@@ -4,18 +4,16 @@ A single Docker container that runs the full Lampy forum stack: PostgreSQL (with
 
 ## Pull the prebuilt image
 
-No build needed — pull from either registry:
+No build needed — pull from Docker Hub:
 
 ```bash
-# Docker Hub
 docker pull kitcosby/lampy-single:latest
-
-# GitHub Container Registry
-docker pull ghcr.io/cosbykit-afk/lampy-single:latest
 ```
 
-Both point to the same image
 (digest `sha256:69a301fb52d664e31105972d88b1d2431d923e2bb8474e2c531e08a59e004455`).
+A legacy mirror of the same image exists on GHCR under the retired
+cosbykit-afk account; that account is no longer maintained, so use
+the Docker Hub copy.
 
 ## What's inside
 
@@ -84,12 +82,13 @@ Checks the image filesystem for required binaries, configs, symlinks, and scans 
 ## Build status (2026-09-28)
 
 - **Image published** — `kitcosby/lampy-single:windows-1.0.0`
-  (digest `sha256:69a301fb52d664e31105972d88b1d2431d923e2bb8474e2c531e08a59e004455`),
-  mirrored as `ghcr.io/cosbykit-afk/lampy-single:latest`.
+  (digest `sha256:69a301fb52d664e31105972d88b1d2431d923e2bb8474e2c531e08a59e004455`);
+  a legacy GHCR mirror under the retired cosbykit-afk account is no
+  longer updated.
 - **Build inputs** — the Dockerfile's `wheelhouse/` and `ollama-donor/`
   directories come from the
-  [build-deps-v1 release](https://github.com/cosbykit-afk/lampy-deps/releases/tag/build-deps-v1)
-  on [lampy-deps](https://github.com/cosbykit-afk/lampy-deps)
+  [build-deps-v1 release](https://github.com/kitcosby/lampy-deps/releases/tag/build-deps-v1)
+  on [lampy-deps](https://github.com/kitcosby/lampy-deps)
   (see that repo's README for assembly instructions and checksums).
 - **Validated** — `pressure-test.sh` passes against the published image;
   all 7 supervisord programs start.
@@ -98,7 +97,7 @@ Checks the image filesystem for required binaries, configs, symlinks, and scans 
 
 - **Empty `build-deps-v1` release on this repo** — a leftover tag with no
   assets; the real dependency files are on
-  [lampy-deps](https://github.com/cosbykit-afk/lampy-deps/releases/tag/build-deps-v1).
+  [lampy-deps](https://github.com/kitcosby/lampy-deps/releases/tag/build-deps-v1).
   Ignore the one here.
 - **`latest` tags float** — pin the digest
   (`sha256:69a301fb52d664e31105972d88b1d2431d923e2bb8474e2c531e08a59e004455`)
