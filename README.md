@@ -87,9 +87,9 @@ Checks the image filesystem for required binaries, configs, symlinks, and scans 
   longer updated.
 - **Build inputs** — the Dockerfile's `wheelhouse/` and `ollama-donor/`
   directories come from the
-  [build-deps-v1 release](https://github.com/kitcosby/lampy-deps/releases/tag/build-deps-v1)
-  on [lampy-deps](https://github.com/kitcosby/lampy-deps)
-  (see that repo's README for assembly instructions and checksums).
+  [lampy-deps](https://github.com/kitcosby/lampy-deps) repository
+  (its README carries the current download location for the
+  build-deps-v1 parts, plus assembly instructions and checksums).
 - **Validated** — `pressure-test.sh` passes against the published image;
   all 7 supervisord programs start.
 
@@ -97,7 +97,7 @@ Checks the image filesystem for required binaries, configs, symlinks, and scans 
 
 - **Empty `build-deps-v1` release on this repo** — a leftover tag with no
   assets; the real dependency files are on
-  [lampy-deps](https://github.com/kitcosby/lampy-deps/releases/tag/build-deps-v1).
+  [lampy-deps](https://github.com/kitcosby/lampy-deps).
   Ignore the one here.
 - **`latest` tags float** — pin the digest
   (`sha256:69a301fb52d664e31105972d88b1d2431d923e2bb8474e2c531e08a59e004455`)
